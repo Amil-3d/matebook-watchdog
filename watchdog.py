@@ -82,15 +82,23 @@ def to_render(why):
 
 
 def to_matebook():
-    if not healthy():
-        raise SystemExit("the MateBook is not answering; not switching")
+    # The MateBook's bot is stopped while Render is live; its timer starts it within a minute of
+    # seeing its webhook again. If it never comes up, the scheduled check fails over again.
     render("suspend")
     time.sleep(20)
     drop("onrender.com")
     ib.webhooks.subscriptions.create(url=MATEBOOK + "/webhook", event_types=["imessage.received"],
                                      agent_identity_id=ident.id, auth_token=os.environ["TICK_TOKEN"])
-    say("MateBook webhook added; it starts within a minute")
-    text("switched back to the MateBook. Render is suspended again as the backup.")
+    say("MateBook webhook added; waiting for it to start")
+    for _ in range(18):
+        time.sleep(10)
+        if healthy():
+            say("MateBook is answering")
+            text("switched back to the MateBook. Render is suspended again as the backup.")
+            return
+    text("Render is suspended, but the MateBook has not answered after 3 minutes. "
+         "If it stays down, the watchdog moves you back to Render on its own.")
+    raise SystemExit("MateBook did not come up")
 
 
 def check():
