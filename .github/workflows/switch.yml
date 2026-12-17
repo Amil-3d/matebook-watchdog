@@ -1,0 +1,29 @@
+name: Switch
+# One tap in the GitHub app (Actions > Switch > Run workflow) to move the bot between hosts.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Where the bot should run"
+        type: choice
+        options: [status, matebook, render]
+        default: status
+concurrency: { group: bot-switch, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  switch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt
+      - run: python watchdog.py ${{ inputs.target }}
+        env:
+          MATEBOOK_URL: ${{ secrets.MATEBOOK_URL }}
+          INKBOX_API_KEY: ${{ secrets.INKBOX_API_KEY }}
+          TICK_TOKEN: ${{ secrets.TICK_TOKEN }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+          MY_NUMBER: ${{ secrets.MY_NUMBER }}
